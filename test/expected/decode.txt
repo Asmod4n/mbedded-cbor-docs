@@ -9,3 +9,6 @@
 - <h2>cbor::detail
 - <h2></h2>
 + it is not how a program gets its bytes
++ <h2>cbor::item::operator==</h2>
++ = <span class="keyword">delete</span>
++ <span class="comment">// (3) Does not compile: a char const *, a char * and a char array give no length of the bytes of CBOR

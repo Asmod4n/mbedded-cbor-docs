@@ -235,7 +235,7 @@ add_test(NAME docs_json_one_signature_each
 add_test(NAME docs_json_group_of_each_entry
   COMMAND ${DOCS_JQ} -e --slurpfile groups ${CMAKE_SOURCE_DIR}/groups.json "[.entries[] | .group as $g | $groups[0].groups | map(.name) | index([$g]) != null] | all" ${DOCS_JSON})
 
-foreach(case IN ITEMS overloads constructor macros comment)
+foreach(case IN ITEMS overloads constructor macros comment deleted)
   add_test(NAME jq_${case}
     COMMAND ${CMAKE_COMMAND} -DCASE=${case} -DCLANG=${DOCS_CLANG} -DJQ=${DOCS_JQ} -DDIR=${CMAKE_SOURCE_DIR}/test/jq
             -DOUT=${CMAKE_BINARY_DIR} -DDOCS_JQ=${CMAKE_SOURCE_DIR}/jq/docs.jq -P ${CMAKE_SOURCE_DIR}/test/jq_case.cmake)

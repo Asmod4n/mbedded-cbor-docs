@@ -23,7 +23,9 @@ else
   | ([ $docs.entries | to_entries[] | .key as $i | .value | select(.group == $page)
       | (spec) as $s
       | {qname, id, sigs_html: marked[$i], brief_html: ($briefs[.id] // .brief | coded), body_html: ($bodies[.id] // "" | body_html(sentences_per_entry)), example_html: marked[$n + $i],
-         has_body: (($bodies[.id] // "" | body_html(sentences_per_entry)) != ""), has_example: (.example != "" and $s == null)} + play_fields ]) as $entries
+         has_body: (($bodies[.id] // "" | body_html(sentences_per_entry)) != ""),
+         deleted_html: ((.deleted // []) | map("<span class=\"comment\">// " + (unlinked | gsub("`"; "") | escaped) + "</span>") | join("\n")),
+         has_deleted: ((.deleted // []) | length > 0), has_example: (.example != "" and $s == null)} + play_fields ]) as $entries
   | if ($entries | length) == 0 then error("the group " + $page + " has no entry") else . end
   | snippet($page) as $snippet
   | ([ $man_entries[] | select(.group == $page and (.kind | IN("CXXRecordDecl", "ClassTemplateDecl"))) ]) as $classes

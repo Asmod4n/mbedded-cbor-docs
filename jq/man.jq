@@ -114,7 +114,7 @@ def function_synopsis($file; $functions):
   | to_entries | map((if .key > 0 then [row("sp"; $file; ""; ""; ""; "")] else [] end) + .value) | add // [];
 def section($file; $title; $rows): if ($rows | length) == 0 then [] else [row("sh"; $file; $title; ""; ""; "")] + $rows end;
 def tag_rows($file; $pairs): [ $pairs[] | row("tp"; $file; .[0]; .[1]; ""; "") ];
-def text_of($e): ([$e.brief] + ($e.body | paragraphs | map(select(startswith("Throws:") | not)))) | map(select(. != "")) | join(" ");
+def text_of($e): ([$e.brief] + ($e.body | paragraphs | map(select(startswith("Throws:") | not))) + ($e.deleted // [])) | map(select(. != "")) | join(" ");
 def throws_pairs($entries; $own): [ $entries[] | . as $e | throws_of($e)[] | [.type, (if $e.qname == $own then .text else $e.name + "(): " + .text end)] ];
 def error_pairs($errors): [ $errors[] | .names | split("\n")[]
   | capture("^(?<tag>[A-Za-z0-9_]+(, [A-Za-z0-9_]+)*) (?<text>.*)$") | [.tag, .text] ];

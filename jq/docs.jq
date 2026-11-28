@@ -91,6 +91,7 @@ def kind_of_block: (templated | .kind) as $k
 def entry($file; $scope; $grp): . as $d
   | ($d | templated) as $t
   | {kind: $d.kind, scope: $scope, name: (($t.name // $d.name // "") | plain_name), file: ($file | split("/") | last),
+     deleted: ($t.explicitlyDeleted // false),
      group: (($d | group_of) | if . == "" then $grp else . end),
      b: begin_of($d.range),
      e: (((($t.inner // []) | map(select(.kind == "CompoundStmt")) | first) as $body | if $body then begin_of($body.range) else end_of($d.range) end)),
@@ -114,6 +115,13 @@ def children($file; $scope; $grp; $acc):
            | (if ($r.completeDefinition // false) then ($r | children($f; $scope + "::" + (($r.name // "") | plain_name); $g; (if $r.tagUsed == "class" then "private" else "public" end))) else {out: [], skipped: []} end) as $kids
            | .out += $self + $kids.out | .skipped += $kids.skipped)
         elif (.acc == "public") and ($c.kind | IN(member_kinds[])) and ($c | has_comment) then .out += [$c | entry($f; $scope; $grp)] | .skipped += ($c | inside_entry($scope))
+        elif (.acc == "public") and $c.kind == "FriendDecl" and ($c | brief) != ""
+             and (($c.inner // []) | any(.[]; .kind | IN("FunctionDecl", "FunctionTemplateDecl"))) then
+          ($c.inner | map(select(.kind == "FullComment")) | first) as $fc
+          | ($c.inner | map(select(.kind | IN("FunctionDecl", "FunctionTemplateDecl"))) | first) as $fn
+          | .out += [$fn + {inner: ([($fn.inner // [])[] | select(.kind != "FullComment")] + [$fc])} | entry($f; $scope; $grp)
+                     | .forms[0].kind = "member"]
+          | .skipped += ($c | inside_entry($scope))
         else .skipped += ($c | skipped_of($scope; (if .acc == "public" then "kind with no entry" else "not public" end))) end
     end);
 def merged: . as $all | ($all | map(.scope + "::" + .name) | unique_in_order) as $keys
@@ -122,8 +130,13 @@ def merged: . as $all | ($all | map(.scope + "::" + .name) | unique_in_order) as
       | {kind: $g[0].kind, scope: $g[0].scope, name: $g[0].name, qname: $k, id: ($k | gsub("[^A-Za-z0-9]+"; "-")),
          group: $g[0].group, overloads: ($g | length),
          sigs: (if ($sigs | length) > 1 then ($sigs | to_entries | map("(\(.key + 1)) " + .value) | join("\n")) else ($sigs | join("")) end),
-         brief: ($g | map(.brief) | map(select(. != "")) | first // ""),
-         body: ($g | map(.paragraphs[]) | unique_in_order | join("\n\n")),
+         brief: (($g | map(select(.deleted | not) | .brief) | map(select(. != "")) | first)
+                 // ($g | map(.brief) | map(select(. != "")) | first) // ""),
+         body: ($g | map(select(.deleted | not) | .paragraphs[]) | unique_in_order | join("\n\n")),
+         deleted: (if ($sigs | length) > 1 and ($g | any(.deleted | not))
+                   then [$g[] | select(.deleted and .brief != "") | . as $d
+                         | "(\(($sigs | index($d.sig)) + 1)) \($d.brief)"] | unique_in_order
+                   else [] end),
          example: ($g | map(.example) | map(select(. != "")) | first // ""),
          sees: ($g | map(.sees[]) | unique_in_order | join("\n"))} ];
 def ids_unique: reduce .[] as $e ({seen: {}, out: []};
@@ -138,7 +151,8 @@ attribute_macros as $macros
       | (if (.kind | IN("EnumDecl", "CXXRecordDecl", "ClassTemplateDecl")) then ($s[.b:.whole] | (index("{") // length) as $i | .[0:$i])
          elif .b >= 0 and .e > .b then $s[.b:.e]
          else "" end)
-      | (if $e.kind == "CXXConstructorDecl" then cut_initializers else . end) | without_macros($macros) | collapse)})) as $sigged
+      | (if $e.kind == "CXXConstructorDecl" then cut_initializers else . end) | without_macros($macros) | collapse
+      | (if $e.deleted then sub("\\s*=\\s*(delete\\b|[A-Z_][A-Z0-9_]*\\b).*$"; "") + " = delete" else . end))})) as $sigged
 | ($sigged | map(select(.sig == "")) | map(.scope + "::" + .name)) as $empty
 | if ($empty | length) > 0 then error("an entry has no signature: " + ($empty | join(", "))) else . end
 | {title: "mbedded-cbor",

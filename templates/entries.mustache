@@ -1,7 +1,8 @@
 <div class="entries">
 {{#entries}}<section id="{{id}}">
 <h2>{{qname}}</h2>
-<pre>{{{sigs_html}}}</pre>
+<pre>{{{sigs_html}}}{{#has_deleted}}
+{{{deleted_html}}}{{/has_deleted}}</pre>
 {{#has_body}}<div class="text">{{{body_html}}}</div>
 {{/has_body}}{{#has_example}}<pre class="code">{{{example_html}}}</pre>
 {{/has_example}}{{#has_play}}<div class="example" data-play>

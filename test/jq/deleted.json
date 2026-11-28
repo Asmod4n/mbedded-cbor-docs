@@ -1,0 +1,9 @@
+[
+  {"qname": "cbor::box::take", "overloads": 2,
+   "sigs": "(1) void take(long value)\n(2) void take(int) = delete",
+   "brief": "Takes a long.",
+   "body": "The value is kept.",
+   "deleted": ["(2) Does not compile: take() takes a long."]},
+  {"qname": "cbor::box::operator==", "overloads": 1, "sigs": "friend bool operator==(box, box) = default",
+   "brief": "Tells whether two boxes are the same box."}
+]
