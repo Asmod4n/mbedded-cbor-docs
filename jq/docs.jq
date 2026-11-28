@@ -40,8 +40,8 @@ def example: [ cparts | select(.kind == "VerbatimBlockComment" and .name == "cod
 def sees: [ cparts | select(.kind == "BlockCommandComment" and .name == "see") | block_text ];
 def brief: ([ cparts | select(.kind == "BlockCommandComment" and .name == "brief") | block_text ] | first) // "";
 def paragraphs: [ cparts | select(.kind == "ParagraphComment") | paragraph_text | select(. != "") ]
-  + [ cparts | select(.kind == "BlockCommandComment" and (.name | IN("return", "throws")))
-      | (if .name == "return" then "Returns: " else "Throws: " end) + args_and_text ];
+  + [ cparts | select(.kind == "BlockCommandComment" and (.name | IN("return", "throws", "complexity")))
+      | ({return: "Returns: ", throws: "Throws: ", complexity: "Complexity: "}[.name]) + args_and_text ];
 def group_of: ([ cparts | select(.kind == "VerbatimLineComment" and (.text | test("\\.(cpp|hpp) ") | not)) | .text | trim ] | first) // "";
 def plain_name: if startswith("operator") then . else sub("<.*"; "") end;
 def record_kinds: ["CXXRecordDecl", "ClassTemplateDecl"];
@@ -56,6 +56,38 @@ def comment_count($inherited): ((.inner // []) | any(.[]; .kind == "FullComment"
 def fullcomments: comment_count(false);
 def skipped_of($scope; $why): (fullcomments) as $n | if $n == 0 then [] else [{scope: $scope, name: (.name // ""), why: $why, n: $n}] end;
 def inside_entry($scope): ((fullcomments) - 1) as $n | if $n <= 0 then [] else [{scope: $scope, name: (.name // ""), why: "comment inside an entry", n: $n}] end;
+def command_at($s): $s[.loc.offset:(.loc.offset + .loc.tokLen)];
+def file_link: test("\\[[^\\]]*\\]\\((?!https?://)");
+def part($s): if .kind == "ParagraphComment" then
+    [(.inner // [])[] | select(.kind != "TextComment" or (.text | test("\\S")))] as $in
+    | if ($in | length) == 0 then empty
+      else (if $in[0].kind == "InlineCommandComment" and $in[0].name == "complexity" then empty else "text" end),
+           ($in[] | select(.kind == "InlineCommandComment" and .name == "complexity") | "complexity"),
+           ($in[] | select(.kind == "InlineCommandComment" and (.name | IN("p", "complexity") | not)) | "@" + .name),
+           ($in[] | select(.kind | IN("TextComment", "InlineCommandComment") | not) | .kind),
+           (if (paragraph_text | file_link) then "file link" else empty end)
+      end
+  elif .kind == "BlockCommandComment" then .name, (if (block_text | file_link) then "file link" else empty end)
+  elif .kind == "ParamCommandComment" then "param"
+  elif .kind == "TParamCommandComment" then "tparam"
+  elif .kind == "VerbatimBlockComment" then
+    ((.inner // [])[0].text // "" | trim) as $first | if $first == "{.example}" then "code" else "@" + .name + $first end
+  elif .kind == "VerbatimLineComment" then command_at($s)
+  else .kind end;
+def line_at($s; $o): [$s[0:$o] | indices("\n")[]] | length + 1;
+def form($file; $scope; $kind): (srcof($file)) as $s | comment as $c
+  | {file: ($file | split("/") | last), line: line_at($s; $c.loc.offset), kind: $kind, scope: $scope, name: (.name // ""),
+     parts: [ ($c.inner // [])[] | part($s) ]};
+def example_parts: ["code", "snippet"];
+def checked_blocks: (map(select(.kind | IN("class")) | .scope + "::" + .name)) as $records
+  | (map(select(.parts | any(IN(example_parts[])))) | map(.scope + "::" + .name) | unique) as $shown
+  | map((if .kind == "class" and (.scope | IN($records[])) then .kind = "member" else . end)
+        | . + {example_in_entry: ((.scope + "::" + .name) | IN($shown[])), form: (.parts | map(" " + .) | join(""))} | del(.parts));
+def kind_of_block: (templated | .kind) as $k
+  | if $k == "FunctionDecl" then "function"
+    elif $k == "CXXRecordDecl" then "class"
+    elif ($k | IN("CXXMethodDecl", "CXXConstructorDecl", "CXXConversionDecl", "CXXDestructorDecl", "FieldDecl")) then "member"
+    else "other" end;
 def entry($file; $scope; $grp): . as $d
   | ($d | templated) as $t
   | {kind: $d.kind, scope: $scope, name: (($t.name // $d.name // "") | plain_name), file: ($file | split("/") | last),
@@ -63,7 +95,8 @@ def entry($file; $scope; $grp): . as $d
      b: begin_of($d.range),
      e: (((($t.inner // []) | map(select(.kind == "CompoundStmt")) | first) as $body | if $body then begin_of($body.range) else end_of($d.range) end)),
      whole: end_of($d.range),
-     brief: ($d | brief), paragraphs: ($d | paragraphs), errors: ($d | retvals), example: ($d | example), sees: ($d | sees)};
+     brief: ($d | brief), paragraphs: ($d | paragraphs), errors: ($d | retvals), example: ($d | example), sees: ($d | sees),
+     forms: [($d | form($file; $scope; $d | kind_of_block)), ($d.inner // [] | .[] | select(.kind == "EnumConstantDecl" and has_comment) | form($file; $scope + "::" + ($d.name // ""); "other"))]};
 def children($file; $scope; $grp; $acc):
   reduce ((.inner // [])[]) as $c ({file: $file, acc: $acc, out: [], skipped: []};
     if $c.kind == "AccessSpecDecl" then .acc = $c.access | .skipped += ($c | skipped_of($scope; "access specifier"))
@@ -110,6 +143,7 @@ attribute_macros as $macros
 | if ($empty | length) > 0 then error("an entry has no signature: " + ($empty | join(", "))) else . end
 | {title: "mbedded-cbor",
    entries: ($sigged | merged | ids_unique),
+   blocks: ([ $raw[].forms[] ] | checked_blocks),
    errors: [ $sigged | map(select(.errors | length > 0)) | .[] | {scope: .scope, names: .errors} ]
            | group_by(.scope) | map({scope: .[0].scope, names: (map(.names[]) | unique_in_order | join("\n"))}),
    counts: {entries: ($raw | length), skipped: ([ $runs[].skipped[].n ] | add // 0), ast: ([ $namespaces[] | (.inner // [])[] | select(.kind != "FullComment") | fullcomments ] | add // 0)}}

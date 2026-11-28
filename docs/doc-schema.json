@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "The doc comments of mbedded-cbor",
+  "description": "The form of each doc comment of a public declaration, as jq/docs.jq gives it in the field blocks of docs.json. The field form holds the parts of the comment in their order, each after a space.",
+  "type": "object",
+  "required": ["blocks"],
+  "properties": {
+    "blocks": {"type": "array", "items": {"$ref": "#/$defs/block"}}
+  },
+  "$defs": {
+    "block": {
+      "type": "object",
+      "required": ["file", "line", "kind", "scope", "name", "form", "example_in_entry"],
+      "properties": {
+        "file": {"type": "string", "pattern": "^[a-z0-9_]+\\.hpp$"},
+        "line": {"type": "integer", "minimum": 1},
+        "kind": {"enum": ["function", "class", "member", "other"]},
+        "scope": {"type": "string"},
+        "name": {"type": "string"},
+        "form": {
+          "description": "A brief sentence, prose, then @param, @tparam, examples in @code{.example}, @return, @retval, @throws, @complexity, @snippet, @see and @ingroup, in this order. A part that does not apply is left out. No other command, and no Markdown link to a file.",
+          "type": "string",
+          "pattern": "^( brief)?( text)*( param)*( tparam)*( code)*( return)?( retval)*( throws)*( complexity)?( snippet)*( see)*( ingroup)?$"
+        },
+        "example_in_entry": {"type": "boolean"}
+      },
+      "if": {"properties": {"kind": {"enum": ["function", "class"]}}},
+      "then": {
+        "properties": {
+          "form": {"type": "string", "pattern": "^ brief"},
+          "example_in_entry": {"const": true}
+        }
+      }
+    }
+  }
+}

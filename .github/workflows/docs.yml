@@ -10,6 +10,7 @@ on:
       - 'site/**'
       - 'repl/**'
       - 'groups.json'
+      - 'docs/**'
       - 'test/**'
       - 'containers/docs.Containerfile'
       - '.github/workflows/docs.yml'

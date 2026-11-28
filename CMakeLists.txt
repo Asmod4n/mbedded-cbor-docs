@@ -30,7 +30,6 @@ set(DOCS_RECORDS ${CMAKE_BINARY_DIR}/records.txt)
 set(DOCS_MARKED ${CMAKE_BINARY_DIR}/marked.txt)
 set(DOCS_EXAMPLES ${CMAKE_BINARY_DIR}/examples.json)
 set(DOCS_EXAMPLE_BYTES ${CMAKE_BINARY_DIR}/examples.bytes.json)
-find_program(DOCS_NODE NAMES node nodejs REQUIRED)
 set(DOCS_OUTPUT_DIR ${CMAKE_BINARY_DIR}/site)
 set(DOCS_WASM ${DOCS_OUTPUT_DIR}/examples.wasm)
 file(WRITE ${CMAKE_BINARY_DIR}/all.cpp "#include <cbor/cbor.hpp>\n")
@@ -50,6 +49,7 @@ endforeach()
 add_custom_command(
   OUTPUT ${DOCS_AST}
   COMMAND ${DOCS_CLANG} -std=c++26 -I${mbedded_cbor_SOURCE_DIR}/include -fsyntax-only
+          -Wdocumentation -Wdocumentation-unknown-command -fcomment-block-commands=complexity -Werror
           -Xclang -ast-dump=json -Xclang -ast-dump-filter=cbor
           ${CMAKE_BINARY_DIR}/all.cpp > ${DOCS_AST}
   DEPENDS ${DOCS_HEADERS}
@@ -61,6 +61,15 @@ add_custom_command(
   COMMAND ${DOCS_JQ} -n ${DOCS_SOURCE_ARGS} -f ${CMAKE_SOURCE_DIR}/jq/docs.jq ${DOCS_AST} > ${DOCS_JSON}
   DEPENDS ${DOCS_AST} ${CMAKE_SOURCE_DIR}/jq/docs.jq
   COMMENT "The JSON of the comments"
+  VERBATIM)
+
+find_program(DOCS_NODE NAMES node nodejs REQUIRED)
+set(DOCS_FORM ${CMAKE_BINARY_DIR}/form.txt)
+add_custom_command(
+  OUTPUT ${DOCS_FORM}
+  COMMAND ${DOCS_NODE} ${CMAKE_SOURCE_DIR}/test/check_form.mjs ${CMAKE_SOURCE_DIR}/docs/doc-schema.json ${DOCS_JSON} > ${DOCS_FORM}
+  DEPENDS ${DOCS_JSON} ${CMAKE_SOURCE_DIR}/docs/doc-schema.json ${CMAKE_SOURCE_DIR}/test/check_form.mjs
+  COMMENT "The form of the doc comments"
   VERBATIM)
 
 set(DOCS_TYPES ${CMAKE_BINARY_DIR}/types.json)
@@ -210,7 +219,7 @@ add_custom_command(
   DEPENDS ${DOCS_WASM_SOURCES} ${DOCS_HEADERS}
   COMMENT "The library as WebAssembly for the examples"
   VERBATIM)
-add_custom_target(docs ALL DEPENDS ${DOCS_PAGE_FILES} ${DOCS_WASM} ${DOCS_EXAMPLES})
+add_custom_target(docs ALL DEPENDS ${DOCS_PAGE_FILES} ${DOCS_WASM} ${DOCS_EXAMPLES} ${DOCS_FORM})
 
 foreach(page IN LISTS DOCS_PAGES)
   add_test(NAME page_${page}
@@ -255,6 +264,12 @@ target_compile_options(man_render_error PRIVATE -freflection -Wall -Wextra -Werr
   -fconstexpr-ops-limit=${DOCS_CONSTEXPR_OPS_LIMIT} -fconstexpr-loop-limit=${DOCS_CONSTEXPR_LOOP_LIMIT})
 target_link_libraries(man_render_error PRIVATE simdjson::simdjson)
 add_test(NAME man_render_error COMMAND man_render_error)
+
+add_test(NAME form_finds_a_bad_comment
+  COMMAND ${CMAKE_COMMAND} -DCASE=bad "-DLINES=4;18;25" -DCLANG=${DOCS_CLANG} -DJQ=${DOCS_JQ} -DNODE=${DOCS_NODE}
+          -DCHECK=${CMAKE_SOURCE_DIR}/test/check_form.mjs -DSCHEMA=${CMAKE_SOURCE_DIR}/docs/doc-schema.json
+          -DDIR=${CMAKE_SOURCE_DIR}/test/form -DOUT=${CMAKE_BINARY_DIR} -DDOCS_JQ=${CMAKE_SOURCE_DIR}/jq/docs.jq
+          -P ${CMAKE_SOURCE_DIR}/test/check_form_case.cmake)
 
 add_test(NAME jq_tab
   COMMAND ${CMAKE_COMMAND} -DCASE=tab "-DMUST_FAIL_WITH=tab: line 4: a byte outside printable ASCII" -DCLANG=${DOCS_CLANG} -DJQ=${DOCS_JQ}
