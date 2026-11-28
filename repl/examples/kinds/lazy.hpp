@@ -2,6 +2,8 @@
 
 #include "core.hpp"
 
+#include <sys/uio.h>
+
 namespace site
 {
 
@@ -152,6 +154,25 @@ struct kind<cbor::owning<cbor::item>> {
     static std::string text(cbor::owning<cbor::item> const &v)
     {
         return "owning item of " + item_notation(*v);
+    }
+};
+
+template <>
+struct kind<cbor::ref<std::span<iovec const>>> {
+    static constexpr std::string_view name = "cbor::ref<std::span<iovec const>>";
+    static std::string text(cbor::ref<std::span<iovec const>> const &v)
+    {
+        std::string bytes;
+        std::size_t count = 0;
+        for (iovec const &piece : *v) {
+            std::span<std::byte const> const piece_bytes(static_cast<std::byte const *>(piece.iov_base), piece.iov_len);
+            if (!bytes.empty() && !piece_bytes.empty())
+                bytes += ' ';
+            bytes += hex_text(piece_bytes);
+            count += piece_bytes.size();
+        }
+        return "ref to " + number_text(v->size()) + (v->size() == 1 ? " piece, the " : " pieces, the ") +
+               number_text(count) + (count == 1 ? " byte " : " bytes ") + bytes;
     }
 };
 

@@ -175,6 +175,18 @@ inline result decode_cycles_made(call const &c)
     return value_of(cbor::decode_cycles(*encoded));
 }
 
+inline result encode_iov_made(call const &c)
+{
+    if (auto const ok = arguments_counted(c, 1); !ok) [[unlikely]]
+        return std::unexpected(ok.error());
+    if (auto const *const tree = held_if<cbor::owning<cbor::item>>(c.arguments.front()))
+        return value_of(cbor::encode_iov(*tree));
+    auto const node = node_of(c.arguments.front());
+    if (!node) [[unlikely]]
+        return std::unexpected(node.error());
+    return value_of(cbor::encode_iov(*node));
+}
+
 inline result encoded_cbor_data_item_found(call const &c)
 {
     if (auto const ok = arguments_counted(c, 2); !ok) [[unlikely]]
@@ -354,6 +366,7 @@ result unsigned_typed(call const &c, F const f)
 inline constexpr entry decode_functions[] = {
     {"cbor::decode()", decode_made},
     {"cbor::decode_cycles()", decode_cycles_made},
+    {"cbor::encode_iov()", encode_iov_made},
     {"cbor::encoded_cbor_data_item()", encoded_cbor_data_item_found},
     {.name = "cbor::owning<cbor::item>.operator*()", .run = owning_item_star, .runnable = true},
     {.name = "cbor::item const *.operator*()", .run = item_pointer_star, .runnable = true},
