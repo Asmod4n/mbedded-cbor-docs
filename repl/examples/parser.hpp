@@ -368,6 +368,12 @@ struct parser {
             }
             return called(std::string(v->kind) + ".operator*()", &*v, {}, {}, false);
         }
+        if (consumed("&")) {
+            auto v = postfix_read(constant);
+            if (!v) [[unlikely]]
+                return v;
+            return called(std::string(v->kind) + ".operator&()", &*v, {}, {}, false);
+        }
         if (consumed("(")) {
             auto v = expression();
             if (v && !consumed(")")) [[unlikely]]
@@ -499,7 +505,14 @@ struct parser {
     result expression()
     {
         bool constant = false;
-        return postfix_read(constant);
+        auto left = postfix_read(constant);
+        if (!left || !consumed("=="))
+            return left;
+        bool right_constant = false;
+        auto const right = postfix_read(right_constant);
+        if (!right) [[unlikely]]
+            return right;
+        return called(std::string(left->kind) + ".operator==()", &*left, {}, std::span(&*right, 1), false);
     }
 
     result declared(std::string name, value v, bool const constant)

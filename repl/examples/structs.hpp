@@ -210,6 +210,58 @@ result structs_decode(call const &c)
 }
 
 template <class T>
+result structs_decode_cycles(call const &c)
+{
+    if (auto const ok = arguments_counted(c, 1); !ok) [[unlikely]]
+        return std::unexpected(ok.error());
+    auto const bytes = argument_of<std::string>(c, 0, "a std::string");
+    if (!bytes) [[unlikely]]
+        return std::unexpected(bytes.error());
+    return value_of(cbor::structs<T>::decode_cycles(std::string(**bytes)));
+}
+
+template <class T>
+result owning_arrow(call const &c)
+{
+    auto const self = self_of<cbor::owning<T>>(c);
+    if (!self) [[unlikely]]
+        return std::unexpected(self.error());
+    return view_of(*c.self, (*self)->operator->());
+}
+
+template <class T>
+result owning_star(call const &c)
+{
+    auto const self = self_of<cbor::owning<T>>(c);
+    if (!self) [[unlikely]]
+        return std::unexpected(self.error());
+    return view_of(*c.self, &***self);
+}
+
+template <class T>
+result address_read(call const &c)
+{
+    auto const self = self_of<T const *>(c);
+    if (!self) [[unlikely]]
+        return std::unexpected(self.error());
+    return view_of(*c.self, **self);
+}
+
+template <class T>
+result pointers_compared(call const &c)
+{
+    auto const self = self_of<T *>(c);
+    if (!self) [[unlikely]]
+        return std::unexpected(self.error());
+    if (auto const ok = arguments_counted(c, 1); !ok) [[unlikely]]
+        return std::unexpected(ok.error());
+    auto const other = argument_of<T const *>(c, 0, kind<T const *>::name);
+    if (!other) [[unlikely]]
+        return std::unexpected(other.error());
+    return value_of(**self == **other);
+}
+
+template <class T>
 result ref_arrow(call const &c)
 {
     auto const self = self_of<cbor::ref<T>>(c);
@@ -284,6 +336,12 @@ inline constexpr entry structs_functions[] = {
     {"cbor::structs<person>::decode()", structs_decode<reference_structs::person>},
     {"cbor::structs<header>::decode()", structs_decode<reference_structs::header>},
     {"cbor::structs<reading>::decode()", structs_decode<reference_structs::reading>},
+    {"cbor::structs<loop>::decode_cycles()", structs_decode_cycles<reference_structs::loop>},
+    {"cbor::owning<loop>.operator->()", owning_arrow<reference_structs::loop>},
+    {"cbor::owning<loop>.operator*()", owning_star<reference_structs::loop>},
+    {"loop const *.self", field_read<reference_structs::loop, &reference_structs::loop::self>},
+    {"loop const *.operator&()", address_read<reference_structs::loop>},
+    {"loop *.operator==()", pointers_compared<reference_structs::loop>},
     {"cbor::ref<person>.operator->()", ref_arrow<reference_structs::person>},
     {"person const *.name", field_read<reference_structs::person, &reference_structs::person::name>},
     {"person const *.age", field_read<reference_structs::person, &reference_structs::person::age>},

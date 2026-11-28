@@ -136,6 +136,42 @@ struct kind<reference_structs::trailer> {
 };
 
 template <>
+struct kind<reference_structs::loop> {
+    static constexpr std::string_view name = "loop";
+    static std::string text(reference_structs::loop const &v)
+    {
+        if (v.self == &v)
+            return "a loop whose self is its own address";
+        if (v.self == nullptr)
+            return "a loop whose self is nullptr";
+        return "a loop whose self is the address of another loop";
+    }
+};
+
+template <>
+struct kind<reference_structs::loop const *> : pointer_kind<reference_structs::loop> {
+    static constexpr std::string_view name = "loop const *";
+};
+
+template <>
+struct kind<reference_structs::loop *> {
+    static constexpr std::string_view name = "loop *";
+    static std::string text(reference_structs::loop const *const v)
+    {
+        return v == nullptr ? std::string("nullptr") : "pointer to " + kind<reference_structs::loop>::text(*v);
+    }
+};
+
+template <>
+struct kind<cbor::owning<reference_structs::loop>> {
+    static constexpr std::string_view name = "cbor::owning<loop>";
+    static std::string text(cbor::owning<reference_structs::loop> const &v)
+    {
+        return "owning of " + kind<reference_structs::loop>::text(*v);
+    }
+};
+
+template <>
 struct kind<std::set<std::uint8_t>> {
     static constexpr std::string_view name = "std::set<std::uint8_t>";
     static std::string text(std::set<std::uint8_t> const &v)
