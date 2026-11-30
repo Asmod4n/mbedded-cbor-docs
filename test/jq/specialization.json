@@ -1,0 +1,14 @@
+[
+  {"qname": "cbor::error", "sigs": "enum class error"},
+  {"kind": "ClassTemplateSpecializationDecl", "qname": "std::is_error_code_enum<cbor::error>", "scope": "std",
+   "name": "is_error_code_enum<cbor::error>", "id": "std-is-error-code-enum-cbor-error", "group": "errors", "overloads": 1,
+   "sigs": "template <> struct std::is_error_code_enum<cbor::error> : std::true_type",
+   "brief": "Marks cbor::error as an error code enum.",
+   "body": "So a `cbor::error` converts to a `std::error_code`.",
+   "example": "message: {}\n> std::is_error_code_enum_v<cbor::error>\ntrue",
+   "sees": "cbor::error"},
+  {"kind": "ClassTemplateSpecializationDecl", "qname": "std::formatter<cbor::error>", "scope": "std",
+   "name": "formatter<cbor::error>", "id": "std-formatter-cbor-error", "group": "errors", "overloads": 1,
+   "sigs": "template <> struct std::formatter<cbor::error> : std::formatter<std::string>",
+   "brief": "Formats a cbor::error as its number.", "body": "", "example": "", "sees": ""}
+]

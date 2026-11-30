@@ -142,6 +142,34 @@ def merged: . as $all | ($all | map(.scope + "::" + .name) | unique_in_order) as
 def ids_unique: reduce .[] as $e ({seen: {}, out: []};
     (.seen[$e.id] // 0) as $n | .seen[$e.id] = ($n + 1)
     | .out += [if $n == 0 then $e else $e + {id: ($e.id + "-" + (($n + 1) | tostring))} end]) | .out;
+def comment_commands: ["brief", "param", "tparam", "snippet", "see", "ingroup", "return", "throws", "complexity"];
+def comment_text: split("\n") | map(sub("^[ \\t]*\\*[ \\t]?"; "")) | join("\n");
+def comment_example: [ match("@code(?:\\{[^}\\n]*\\})?\\n(?<code>(?:(?!@endcode)[\\s\\S])*)@endcode"; "g") | .captures[0].string | split("\n")[] | trim
+    | if startswith("call:") then "> " + sub("^call:\\s*"; "") elif startswith("result:") then sub("^result:\\s*"; "") else . end ]
+  | map(select(. != "")) | join("\n");
+def comment_items($where): gsub("@code(?:(?!@endcode)[\\s\\S])*@endcode"; "") | gsub("@(p|c|a|e|em|b) "; "")
+  | [ split("\n\n")[] | split("\n") | map(trim) | map(select(. != ""))
+      | reduce .[] as $l ([];
+          if ($l | startswith("@")) then . + [$l | capture("^@(?<name>[a-z]+)\\s*(?<text>.*)$")]
+          elif length == 0 then [{name: "", text: $l}]
+          else .[-1].text += " " + $l end)
+      | .[] | .text |= collapse ]
+  | (map(select(.name != "" and (.name | IN(comment_commands[]) | not)) | .name) | first) as $unread
+  | if $unread then error($where + ": the command @" + $unread + " of a comment outside the namespace cbor is not read") else . end;
+def source_entry($file): . as $d | ($d.comment | comment_text) as $text | ($text | comment_items($file + ": " + $d.name)) as $items
+  | ($items | map(select(.name == "ingroup") | .text) | first // "") as $group
+  | {kind: $d.kind, scope: $d.scope, name: $d.name, qname: $d.qname, id: ($d.qname | gsub("[^A-Za-z0-9]+"; "-") | sub("-$"; "")),
+     group: $group, overloads: 1, sigs: ($d.sig | collapse),
+     brief: ($items | map(select(.name == "brief") | .text) | first // ""),
+     body: ($items | map(if .name == "" then .text else ({return: "Returns: ", throws: "Throws: ", complexity: "Complexity: "}[.name] // empty) + .text end) | join("\n\n")),
+     deleted: [], example: ($text | comment_example), sees: ($items | map(select(.name == "see") | .text) | join("\n"))};
+def documented($declaration): sources | (.key | sub("^src_"; "") + ".hpp") as $file | .value
+  | match("/\\*\\*(?<comment>(?:(?!\\*/)[\\s\\S])*)\\*/\\n" + $declaration; "g") | ([.captures[] | {key: .name, value: .string}] | from_entries) + {file: $file};
+def macro_entries: [ documented("(?<sig>#define (?<name>[A-Za-z_][A-Za-z0-9_]*)\\([^)\\n]*\\))")
+  | . + {kind: "MacroDefinition", scope: "", qname: .name} | source_entry(.file) ];
+def std_specialization_entries: [ documented("(?<sig>template <>\\s+(?:struct|class) std::(?<name>[^\\n{;]*?))\\s*[{;]")
+  | (.name | sub("\\s+:\\s.*$"; "")) as $n
+  | . + {kind: "ClassTemplateSpecializationDecl", scope: "std", name: $n, qname: ("std::" + $n)} | source_entry(.file) ];
 attribute_macros as $macros
 | ([ outside_ascii ] | length) as $ascii
 | [ inputs | select(.kind == "NamespaceDecl") ] as $namespaces
@@ -156,7 +184,7 @@ attribute_macros as $macros
 | ($sigged | map(select(.sig == "")) | map(.scope + "::" + .name)) as $empty
 | if ($empty | length) > 0 then error("an entry has no signature: " + ($empty | join(", "))) else . end
 | {title: "mbedded-cbor",
-   entries: ($sigged | merged | ids_unique),
+   entries: (($sigged | merged) + macro_entries + std_specialization_entries | ids_unique),
    blocks: ([ $raw[].forms[] ] | checked_blocks),
    errors: [ $sigged | map(select(.errors | length > 0)) | .[] | {scope: .scope, names: .errors} ]
            | group_by(.scope) | map({scope: .[0].scope, names: (map(.names[]) | unique_in_order | join("\n"))}),

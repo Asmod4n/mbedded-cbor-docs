@@ -235,13 +235,17 @@ add_test(NAME docs_json_one_signature_each
 add_test(NAME docs_json_group_of_each_entry
   COMMAND ${DOCS_JQ} -e --slurpfile groups ${CMAKE_SOURCE_DIR}/groups.json "[.entries[] | .group as $g | $groups[0].groups | map(.name) | index([$g]) != null] | all" ${DOCS_JSON})
 
-foreach(case IN ITEMS overloads constructor macros comment deleted)
+foreach(case IN ITEMS overloads constructor macros comment deleted define specialization)
   add_test(NAME jq_${case}
     COMMAND ${CMAKE_COMMAND} -DCASE=${case} -DCLANG=${DOCS_CLANG} -DJQ=${DOCS_JQ} -DDIR=${CMAKE_SOURCE_DIR}/test/jq
             -DOUT=${CMAKE_BINARY_DIR} -DDOCS_JQ=${CMAKE_SOURCE_DIR}/jq/docs.jq -P ${CMAKE_SOURCE_DIR}/test/jq_case.cmake)
 endforeach()
 add_test(NAME jq_nonascii
   COMMAND ${CMAKE_COMMAND} -DCASE=nonascii "-DMUST_FAIL_WITH=nonascii: line 5: a byte outside printable ASCII" -DCLANG=${DOCS_CLANG} -DJQ=${DOCS_JQ}
+          -DDIR=${CMAKE_SOURCE_DIR}/test/jq -DOUT=${CMAKE_BINARY_DIR} -DDOCS_JQ=${CMAKE_SOURCE_DIR}/jq/docs.jq -P ${CMAKE_SOURCE_DIR}/test/jq_case.cmake)
+
+add_test(NAME jq_unread
+  COMMAND ${CMAKE_COMMAND} -DCASE=unread "-DMUST_FAIL_WITH=unread.hpp: CBOR_SAME: the command @warning" -DCLANG=${DOCS_CLANG} -DJQ=${DOCS_JQ}
           -DDIR=${CMAKE_SOURCE_DIR}/test/jq -DOUT=${CMAKE_BINARY_DIR} -DDOCS_JQ=${CMAKE_SOURCE_DIR}/jq/docs.jq -P ${CMAKE_SOURCE_DIR}/test/jq_case.cmake)
 
 find_program(DOCS_MANDOC mandoc REQUIRED)
@@ -286,7 +290,7 @@ add_test(NAME highlight_records
   COMMAND ${CMAKE_COMMAND} -DHIGHLIGHT=$<TARGET_FILE:highlight> -DDIR=${CMAKE_SOURCE_DIR}/test/highlight -P ${CMAKE_SOURCE_DIR}/test/check_highlight.cmake)
 
 add_test(NAME examples_compile COMMAND ${DOCS_NODE} ${CMAKE_SOURCE_DIR}/test/check_compile.mjs ${CMAKE_CXX_COMPILER}
-         ${mbedded_cbor_SOURCE_DIR}/include ${DOCS_OUTPUT_DIR} 78)
+         ${mbedded_cbor_SOURCE_DIR}/include ${DOCS_OUTPUT_DIR} 82)
 add_test(NAME examples_run
   COMMAND ${DOCS_NODE} ${CMAKE_SOURCE_DIR}/test/check_examples.mjs ${DOCS_WASM} ${DOCS_EXAMPLES} ${DOCS_OUTPUT_DIR} ${DOCS_HEADER_DIR}/error.hpp)
 add_test(NAME links_of_the_site COMMAND ${DOCS_NODE} ${CMAKE_SOURCE_DIR}/test/check_links.mjs ${DOCS_OUTPUT_DIR})

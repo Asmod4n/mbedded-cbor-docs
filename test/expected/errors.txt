@@ -1,4 +1,7 @@
 + <h1>errors</h1>
++ <h2>std::is_error_code_enum&lt;cbor::error&gt;</h2>
++ <h2>std::formatter&lt;cbor::error&gt;</h2>
++ Formats a cbor::error as the message of its <code>std::error_code</code>.
 + the error values of the library and the limits of a build
 + <h2>cbor::error</h2>
 + <h2>cbor::error_category</h2>

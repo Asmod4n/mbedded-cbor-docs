@@ -65,6 +65,23 @@ inline result error_code_enum(call const &c)
     return value_of(std::is_error_code_enum_v<cbor::error>);
 }
 
+inline constexpr std::string_view format_of_one_value = "{}";
+
+inline result error_formatted(call const &c)
+{
+    if (auto const ok = arguments_counted(c, 2); !ok) [[unlikely]]
+        return std::unexpected(ok.error());
+    auto const format = argument_of<std::string>(c, 0, "a std::string");
+    if (!format) [[unlikely]]
+        return std::unexpected(format.error());
+    if (**format != format_of_one_value) [[unlikely]]
+        return std::unexpected("std::format takes \"{}\" and a cbor::error here");
+    auto const e = argument_of<cbor::error>(c, 1, "a cbor::error");
+    if (!e) [[unlikely]]
+        return std::unexpected(e.error());
+    return value_of(std::format(format_of_one_value, **e));
+}
+
 template <std::size_t Limit>
 result limit_read(call const &)
 {
@@ -92,6 +109,7 @@ inline constexpr entry errors_functions[] = {
     {"std::error_category.default_error_condition()",
      category_by_condition<[](std::error_category const &k, int const n) { return k.default_error_condition(n); }>},
     {"std::is_error_code_enum_v", error_code_enum},
+    {"std::format()", error_formatted},
     {"cbor::limits::string_length", limit_read<cbor::limits::string_length>},
     {"cbor::limits::container_elements", limit_read<cbor::limits::container_elements>},
 };

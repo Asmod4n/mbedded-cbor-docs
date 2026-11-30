@@ -1,0 +1,9 @@
+[
+  {"qname": "cbor::one", "sigs": "int one()"},
+  {"kind": "MacroDefinition", "qname": "CBOR_LARGER", "scope": "", "name": "CBOR_LARGER", "id": "CBOR-LARGER", "group": "tools",
+   "overloads": 1, "sigs": "#define CBOR_LARGER(a, b)",
+   "brief": "Gives the larger of a and `b`.",
+   "body": "Each argument is evaluated twice. A type with no `<` does not compile.\n\nReturns: The larger value.",
+   "example": "message: [1]\n> CBOR_LARGER(1, 2)\n2",
+   "sees": "cbor::other\nCBOR_SMALL"}
+]
