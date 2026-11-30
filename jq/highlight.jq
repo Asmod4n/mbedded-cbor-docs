@@ -7,7 +7,7 @@ $groups[0] as $g
 | ([ .entries[] | "c" + qualified_sigs(.) ]
   + [ .entries[] | record_of(.) ]
   + ["c" + $g.index.example]
-  + [ $g.groups[] | "c" + snippet(.name) ]
+  + [ $g.groups[] | "c" + group_snippet(.name) ]
   + [ $g.console.samples[] | "c" + .call ]
   + [ $examples[0][] | select(.page == "console program") | "p" + (play_lines(.; example_item($examples[0]; $bytes[0]; .page); .group) | join("\n")) ])
 | join("\u001e")

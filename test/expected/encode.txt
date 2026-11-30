@@ -1,4 +1,6 @@
 + <h1>encode</h1>
++ <pre><span class="keyword">struct</span> person { std::string name; <span class="keyword">int</span> age; };
++ CBOR_DEFINE_TYPE_MEMBERS(person, cbor::untagged, name, age);
 + any C++ value into CBOR
 + <h2>cbor::encode</h2>
 - CBOR_ALWAYS_INLINE

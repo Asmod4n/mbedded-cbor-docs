@@ -1,3 +1,4 @@
+include "snippet";
 def hex_bytes: split(" ") | map(select(. != ""));
 def literal_lines($hex): [ $hex | hex_bytes | . as $b | range(0; length; 16) as $i | "    \"" + ($b[$i:($i + 16)] | map("\\x" + .) | join("")) + "\"" ];
 def uses($calls; $word): ($calls | map(.call) | join("\n")) | test("\\b" + $word + "\\b");
@@ -14,6 +15,10 @@ def type_lines($spec; $group):
       | [ $all[] | select(key_of as $k | $keys | index($k)) ] as $used
       | [ $used[] | .struct ] + [ $used[] | .description[] ]
     end;
+def string_literals_using($text): if ($text | without_strings | test("\"\"s\\b")) and ($text | contains("std::string_literals") | not)
+  then ["using namespace std::string_literals;"] else [] end;
+def group_snippet($group): snippet($group) as $text
+  | if $text == "" then "" else type_lines({calls: [{call: $text}]}; $group) + string_literals_using($text) + [$text] | join("\n") end;
 def literal_using($spec): if ($spec.calls | any(.call | test("_edn\\b"))) then ["using namespace cbor::literals;"] else [] end;
 def byte_count($hex): ($hex | hex_bytes | length) as $n | ($n | tostring) + (if $n == 1 then " byte: " else " bytes: " end) + $hex;
 def raw_delimiter($text): if ($text | contains(")\"")) then "cbor" else "" end;

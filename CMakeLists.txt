@@ -286,7 +286,7 @@ add_test(NAME highlight_records
   COMMAND ${CMAKE_COMMAND} -DHIGHLIGHT=$<TARGET_FILE:highlight> -DDIR=${CMAKE_SOURCE_DIR}/test/highlight -P ${CMAKE_SOURCE_DIR}/test/check_highlight.cmake)
 
 add_test(NAME examples_compile COMMAND ${DOCS_NODE} ${CMAKE_SOURCE_DIR}/test/check_compile.mjs ${CMAKE_CXX_COMPILER}
-         ${mbedded_cbor_SOURCE_DIR}/include ${DOCS_OUTPUT_DIR} 68)
+         ${mbedded_cbor_SOURCE_DIR}/include ${DOCS_OUTPUT_DIR} 78)
 add_test(NAME examples_run
   COMMAND ${DOCS_NODE} ${CMAKE_SOURCE_DIR}/test/check_examples.mjs ${DOCS_WASM} ${DOCS_EXAMPLES} ${DOCS_OUTPUT_DIR} ${DOCS_HEADER_DIR}/error.hpp)
 add_test(NAME links_of_the_site COMMAND ${DOCS_NODE} ${CMAKE_SOURCE_DIR}/test/check_links.mjs ${DOCS_OUTPUT_DIR})

@@ -1,4 +1,5 @@
 + <h1>mbedded-cbor</h1>
++ std::string bytes = *cbor::diag2cbor(<span class="literal">R"({"user": {"id": 42, "name": "ann"}})"</span>);
 + A header-only C++ library for CBOR (RFC 8949).
 + cbor::at_path&lt;<span class="literal">"$.user.id"</span>, <span class="keyword">int</span>&gt;(bytes)
 + <a href="lazy.html">lazy</a>

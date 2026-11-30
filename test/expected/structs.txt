@@ -1,4 +1,6 @@
 + <h1>structs</h1>
++ <pre><span class="keyword">struct</span> person { std::string name; <span class="keyword">int</span> age; };
++ CBOR_DEFINE_TYPE_MEMBERS(person, cbor::untagged, name, age);
 + any CBOR into a C++ struct and back
 + <h2>cbor::member</h2>
 + <h2>cbor::structs</h2>

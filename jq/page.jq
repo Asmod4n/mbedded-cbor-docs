@@ -27,7 +27,7 @@ else
          deleted_html: ((.deleted // []) | map("<span class=\"comment\">// " + (unlinked | gsub("`"; "") | escaped) + "</span>") | join("\n")),
          has_deleted: ((.deleted // []) | length > 0), has_example: (.example != "" and $s == null)} + play_fields ]) as $entries
   | if ($entries | length) == 0 then error("the group " + $page + " has no entry") else . end
-  | snippet($page) as $snippet
+  | group_snippet($page) as $snippet
   | ([ $man_entries[] | select(.group == $page and (.kind | IN("CXXRecordDecl", "ClassTemplateDecl"))) ]) as $classes
   | {name: $page, title: ($page + " - mbedded-cbor"), brief: $g.title, groups: listed, snippet_html: marked[2 * $n + 1 + $gi], has_snippet: ($snippet != ""), entries: $entries,
      rows: (group_page($g; $man_entries; $snippet) + ([ $classes[] | class_page(.; $man_entries; $docs.errors; $page) ] | add // []))}

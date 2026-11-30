@@ -1,4 +1,6 @@
 + <h1>schema</h1>
++ <pre><span class="keyword">struct</span> tire { std::uint16_t diameter; <span class="keyword">float</span> pressure; };
++ CBOR_DEFINE_TYPE_MEMBERS(car, cbor::tag{<span class="literal">1801</span>}, make, seats, tires, track);
 + structs as Packed CBOR, with fields at fixed offsets
 + <h2>cbor::schema</h2>
 + <h2>cbor::schema::fixed_size</h2>

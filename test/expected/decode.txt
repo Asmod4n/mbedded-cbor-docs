@@ -1,4 +1,5 @@
 + <h1>decode</h1>
++ <pre><span class="keyword">using</span> <span class="keyword">namespace</span> std::string_literals;
 + a decoded tree of CBOR
 + <h2>cbor::item</h2>
 - <h2>cbor::encode</h2>
