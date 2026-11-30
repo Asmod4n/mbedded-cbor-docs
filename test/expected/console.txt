@@ -8,4 +8,7 @@
 + <span class="ok">ref to &quot;ann&quot;</span>
 + <span class="err">unexpected cbor::error::incorrect_type</span>
 + <body data-group="console">
++ <span class="l">std::string bytes = *cbor::diag2cbor(<span class="literal">R"({"user": {"id": 42, "name": "ann", "tags": ["a", "b"]}})"</span>);
++ <span class="l"><span class="keyword">auto</span> <span class="keyword">const</span> doc = cbor::lazy::adopt(std::move(bytes));</span>
++ <span class="r comment">// ref to "ann"</span>
 - <h2></h2>

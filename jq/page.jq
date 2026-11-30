@@ -16,7 +16,7 @@ def marked: $ARGS.named.marked | split("\u001e");
 | if $page == "index" then
   ($groups[0].index) + {name: "index", groups: listed, example_html: marked[2 * $n], rows: overview_page($groups[0].index; $groups[0].groups)}
 elif $page == "console" then
-  ($groups[0].console) + {name: "console", groups: listed, samples: [ $groups[0].console.samples | to_entries[] | . as $s | $s.value + {id: ("sample-" + ($s.key | tostring)), call_html: marked[2 * $n + 1 + $count + $s.key], has_failure: ($s.value.result | is_failure)} ]}
+  ($groups[0].console) + {name: "console", groups: listed, program_html: marked[2 * $n + 1 + $count + ($groups[0].console.samples | length)], samples: [ $groups[0].console.samples | to_entries[] | . as $s | $s.value + {id: ("sample-" + ($s.key | tostring)), call_html: marked[2 * $n + 1 + $count + $s.key], has_failure: ($s.value.result | is_failure)} ]}
 else
   ($groups[0].groups | map(.name) | index([$page])) as $gi
   | ($groups[0].groups[$gi]) as $g

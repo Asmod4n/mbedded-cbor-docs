@@ -53,6 +53,8 @@
     "lead": "Type calls on doc, the message below, or on bytes, its bytes. doc is a cbor::result<cbor::lazy>, so -> reads the lazy, as in C++. Each call runs in the library, compiled to WebAssembly. It is not a C++ compiler: a loop or a new struct does not run here.",
     "default_message": "{\"user\": {\"id\": 42, \"name\": \"ann\", \"tags\": [\"a\", \"b\"]}}",
     "default_call": "doc->at_path<\"$.user.name\", std::string_view>()",
+    "default_result": "ref to \"ann\"",
+    "program": "The console starts with this program. The message is the text in the field Message, and each line that you type is one more call.",
     "samples": [
       {
         "title": "Read a field by its path",
