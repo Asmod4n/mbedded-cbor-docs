@@ -10,3 +10,5 @@
 - <h2></h2>
 + struct</span> line { point from; point to; };
 + it is not how a program gets its bytes
++ the comment shows the value that the result holds
++ An error shows as <code>unexpected cbor::error::key_not_found</code>

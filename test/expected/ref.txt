@@ -11,3 +11,5 @@
 + <span class="keyword">template</span> &lt;<span class="keyword">class</span> T&gt; <span class="keyword">class</span> cbor::ref
 + struct</span> person { std::string_view name; <span class="keyword">int</span>
 + it is not how a program gets its bytes
++ the comment shows the value that the result holds
++ An error shows as <code>unexpected cbor::error::key_not_found</code>

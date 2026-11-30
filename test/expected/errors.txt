@@ -13,3 +13,5 @@
 + <h2 id="errors-of-each-class">Errors of each class</h2>
 + <h3>cbor::lazy</h3>
 + it is not how a program gets its bytes
++ the comment shows the value that the result holds
++ An error shows as <code>unexpected cbor::error::key_not_found</code>

@@ -10,3 +10,5 @@
 - <h2></h2>
 + using</span> <span class="keyword">namespace</span> cbor::literals;
 + it is not how a program gets its bytes
++ the comment shows the value that the result holds
++ An error shows as <code>unexpected cbor::error::key_not_found</code>
