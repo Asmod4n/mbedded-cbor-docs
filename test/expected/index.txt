@@ -3,5 +3,10 @@
 + cbor::at_path&lt;<span class="literal">"$.user.id"</span>, <span class="keyword">int</span>&gt;(bytes)
 + <a href="lazy.html">lazy</a>
 + <a href="schema.html">schema</a>
-+ find_package(mbedded-cbor 0.9 CONFIG REQUIRED)
++ <span class="lang">Shell</span></div>
++ <pre class="code">cmake -S mbedded-cbor -B build -DBUILD_TESTING=OFF
++ cmake --install build --prefix /usr/local</pre>
++ <span class="lang">CMake</span></div>
++ <pre class="code">find_package(mbedded-cbor 0.9 CONFIG REQUIRED)
++ target_link_libraries(app PRIVATE mbedded-cbor::mbedded-cbor)</pre>
 - <h2></h2>
