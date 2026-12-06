@@ -39,6 +39,4 @@ This puts the pages into `share/man/man3`.
 
 ## CI
 
-`.github/workflows/docs.yml` builds and tests on a push that changes a file of the build. On `main` it also publishes the site with GitHub Pages. It runs on request too (workflow_dispatch), and when the repository of the library sends the event `library-changed` (repository_dispatch) after a push to its main branch.
-
-The container image lies in the cache of the CI. The first run of each week builds it again with the packages of that week; every other run of the week loads it.
+`.github/workflows/docs.yml` builds and tests on a push that changes a file of the build. On `main` it also publishes the site with GitHub Pages. It runs on request too (workflow_dispatch), because a push to mbedded-cbor does not start a run here.
